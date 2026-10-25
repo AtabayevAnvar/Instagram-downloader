@@ -1,0 +1,67 @@
+{
+  "app": {
+    "name": "InstaSave",
+    "title": "Instagram Media Downloader — Reels, Photos & Carousel",
+    "description": "Download Instagram Reels, Photos, Videos and Carousels online in high quality for free. Fast, safe and easy.",
+    "tagline": "The fastest, safest utility to save Instagram media to any device."
+  },
+  "nav": {
+    "home": "Home",
+    "reels": "Reels",
+    "photos": "Photos",
+    "carousel": "Carousel",
+    "stories": "Stories",
+    "guide": "How to Download",
+    "faq": "FAQ",
+    "about": "About",
+    "contact": "Contact",
+    "privacy": "Privacy Policy",
+    "terms": "Terms of Service",
+    "copyright": "Copyright / DMCA"
+  },
+  "downloader": {
+    "inputPlaceholder": "Paste Instagram URL here (e.g. https://www.instagram.com/reel/...)",
+    "paste": "Paste",
+    "clear": "Clear",
+    "submit": "Download",
+    "fetching": "Searching media...",
+    "downloadVideo": "Download MP4",
+    "downloadImage": "Download JPG",
+    "downloadItem": "Download",
+    "downloadAllZip": "Download All (ZIP)",
+    "preparingZip": "Preparing ZIP...",
+    "newSearch": "Download Another Media",
+    "carouselCount": "{count} media items found"
+  },
+  "states": {
+    "empty": "Please enter an Instagram URL",
+    "invalidUrl": "Please check the URL format",
+    "loading": "Searching media...",
+    "success": "Media is ready for download",
+    "notFound": "Media not found or account is private",
+    "unsupported": "This link type is not supported",
+    "rateLimit": "Request limit reached. Please try again later",
+    "timeout": "Source timed out. Please try again later",
+    "downloadError": "Could not retrieve the file. Please retry"
+  },
+  "features": {
+    "fastTitle": "Lightning Fast",
+    "fastDesc": "Optimized streaming proxy delivers media in seconds without quality loss.",
+    "safeTitle": "Secure & Private",
+    "safeDesc": "No login credentials collected. Cryptographic token security prevents leaks.",
+    "allDevicesTitle": "All Devices Supported",
+    "allDevicesDesc": "Responsive design optimized for smartphones, tablets and desktop computers."
+  },
+  "guide": {
+    "step1Title": "1. Copy Instagram URL",
+    "step1Desc": "Open Instagram, tap the three dots or share button on the post or Reel, and copy the link.",
+    "step2Title": "2. Paste the Link",
+    "step2Desc": "Paste the copied URL into the InstaSave input box and click Download.",
+    "step3Title": "3. Preview & Save",
+    "step3Desc": "Check the media preview and save the high quality MP4 or JPG directly to your device."
+  },
+  "footer": {
+    "disclaimer": "InstaSave is an independent utility and is not affiliated with, sponsored, or endorsed by Instagram or Meta Platforms, Inc. All trademarks belong to their respective owners.",
+    "rights": "All rights reserved."
+  }
+}

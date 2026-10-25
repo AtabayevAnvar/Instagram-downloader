@@ -1,0 +1,67 @@
+{
+  "app": {
+    "name": "InstaSave",
+    "title": "Instagram Media Downloader — Reels, Rasm va Karusel yuklab olish",
+    "description": "Instagram Reels, rasm, video va karusellarini onlayn yuqori sifatda bepul yuklab oling. Tez, xavfsiz va qulay.",
+    "tagline": "Instagram media fayllarini istalgan qurilmaga yuklab olishning eng tezkor va xavfsiz usuli."
+  },
+  "nav": {
+    "home": "Asosiy",
+    "reels": "Reels",
+    "photos": "Rasmlar",
+    "carousel": "Karusel",
+    "stories": "Stories",
+    "guide": "Qo'llanma",
+    "faq": "Savol-javob",
+    "about": "Loyiha haqida",
+    "contact": "Aloqa",
+    "privacy": "Maxfiylik siyosati",
+    "terms": "Foydalanish shartlari",
+    "copyright": "Mualliflik huquqi / DMCA"
+  },
+  "downloader": {
+    "inputPlaceholder": "Instagram havolasini kiriting (masalan: https://www.instagram.com/reel/...)",
+    "paste": "Qo'yish",
+    "clear": "Tozalash",
+    "submit": "Yuklab olish",
+    "fetching": "Media qidirilmoqda…",
+    "downloadVideo": "MP4 yuklab olish",
+    "downloadImage": "JPG yuklab olish",
+    "downloadItem": "Yuklab olish",
+    "downloadAllZip": "Barchasini yuklab olish (ZIP)",
+    "preparingZip": "ZIP arxiv tayyorlanmoqda...",
+    "newSearch": "Boshqa media yuklash",
+    "carouselCount": "{count} ta media elementi topildi"
+  },
+  "states": {
+    "empty": "Instagram havolasini kiriting",
+    "invalidUrl": "Havola formatini tekshiring",
+    "loading": "Media qidirilmoqda…",
+    "success": "Media yuklab olish uchun tayyor",
+    "notFound": "Media mavjud emas yoki kirish ruxsati yo‘q",
+    "unsupported": "Ushbu havola turi qo‘llab-quvvatlanmaydi",
+    "rateLimit": "So‘rovlar limiti tugadi. Keyinroq urinib ko‘ring",
+    "timeout": "Manba vaqtida javob bermadi. Keyinroq urinib ko‘ring",
+    "downloadError": "Faylni olishning imkoni bo‘lmadi"
+  },
+  "features": {
+    "fastTitle": "Chaqmoqdek tezkor",
+    "fastDesc": "Optimallashtirilgan oqim proksi fayllarni sifatini yo'qotmasdan bir necha soniyada yetkazib beradi.",
+    "safeTitle": "Xavfsiz va maxfiy",
+    "safeDesc": "Login va parollar talab etilmaydi. Kriptografik tokenlar ma'lumotlaringizni himoyalaydi.",
+    "allDevicesTitle": "Barcha qurilmalarga mos",
+    "allDevicesDesc": "Mobil telefon, planshet va kompyuter ekranlariga to'liq moslashgan qulay interfeys."
+  },
+  "guide": {
+    "step1Title": "1. Havolani nusxalang",
+    "step1Desc": "Instagram dasturini oching, kerakli post yoki Reels'dagi uch nuqta yoki ulashish tugmasini bosib havolani nusxalang.",
+    "step2Title": "2. Havolani joylashtiring",
+    "step2Desc": "Nusxalangan havolani InstaSave qidiruv maydoniga qo'ying va «Yuklab olish» tugmasini bosing.",
+    "step3Title": "3. Saqlab oling",
+    "step3Desc": "Natija preview'sini ko'rib, yuqori sifatli MP4 yoki JPG faylni to'g'ridan-to'g'ri qurilmangizga saqlang."
+  },
+  "footer": {
+    "disclaimer": "InstaSave mustaqil yordamchi platforma bo'lib, Instagram yoki Meta Platforms, Inc. bilan aloqador emas va ularning rasmiy mahsuloti hisoblanmaydi. Barcha tovar belgilari ularning egalariga tegishli.",
+    "rights": "Barcha huquqlar himoyalangan."
+  }
+}

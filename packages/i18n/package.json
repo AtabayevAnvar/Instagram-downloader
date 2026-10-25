@@ -1,0 +1,16 @@
+{
+  "name": "@instasave/i18n",
+  "version": "1.0.0",
+  "private": true,
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "files": ["messages", "src"],
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "node tests/check-keys.mjs"
+  },
+  "devDependencies": {
+    "@instasave/tsconfig": "workspace:*",
+    "typescript": "^5.5.4"
+  }
+}
