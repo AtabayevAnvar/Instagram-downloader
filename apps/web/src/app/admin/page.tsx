@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   BarChart3,
   Server,
@@ -11,12 +11,12 @@ import {
   LogOut,
   RefreshCw,
   CheckCircle,
-  AlertTriangle,
 } from "lucide-react";
-import { apiClient } from "../../lib/api-client";
+import { apiClient, ApiError } from "../../lib/api-client";
 import { Button } from "../../components/ui/Button";
 
 export default function AdminDashboardPage() {
+  const router = useRouter();
   const [activeTab, setActiveTab] = useState<"analytics" | "jobs" | "providers" | "settings" | "reports">("analytics");
   const [analytics, setAnalytics] = useState<any>(null);
   const [jobs, setJobs] = useState<any[]>([]);
@@ -37,6 +37,15 @@ export default function AdminDashboardPage() {
         apiClient.getAdminReports(),
       ]);
 
+      const unauthorized = [an, jb, pr, st, rp].some(
+        (r) => r.status === "rejected" && r.reason instanceof ApiError && r.reason.code === "UNAUTHORIZED"
+      );
+
+      if (unauthorized) {
+        router.replace("/admin/login");
+        return;
+      }
+
       if (an.status === "fulfilled") setAnalytics(an.value);
       if (jb.status === "fulfilled") setJobs(jb.value);
       if (pr.status === "fulfilled") setProviders(pr.value);
@@ -45,6 +54,11 @@ export default function AdminDashboardPage() {
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const handleLogout = async () => {
+    await apiClient.adminLogout();
+    router.replace("/admin/login");
   };
 
   useEffect(() => {
@@ -93,13 +107,13 @@ export default function AdminDashboardPage() {
             >
               <RefreshCw className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} />
             </button>
-            <Link
-              href="/admin/login"
+            <button
+              onClick={handleLogout}
               className="flex items-center gap-1.5 text-xs font-medium text-textSecondary hover:text-status-error"
             >
               <LogOut className="w-3.5 h-3.5" />
               <span>Chiqish</span>
-            </Link>
+            </button>
           </div>
         </div>
       </header>
@@ -326,6 +340,21 @@ export default function AdminDashboardPage() {
               />
             </div>
 
+            <div>
+              <label className="block text-xs font-semibold text-textPrimary mb-1">
+                Faol Media Provayder (activeProvider)
+              </label>
+              <select
+                value={settings.activeProvider || "mock"}
+                onChange={(e) => setSettings({ ...settings, activeProvider: e.target.value })}
+                className="w-full px-3 py-2 text-sm border border-border rounded-md focus:outline-none focus:border-primary bg-white"
+              >
+                <option value="rapidapi">rapidapi (Real Instagram API)</option>
+                <option value="mock">mock (Test / Demo)</option>
+                <option value="fallback">fallback (Zaxira)</option>
+              </select>
+            </div>
+
             <div className="flex items-center gap-2 pt-2">
               <input
                 type="checkbox"
@@ -336,6 +365,19 @@ export default function AdminDashboardPage() {
               />
               <label htmlFor="adsEnabled" className="text-xs font-medium text-textPrimary cursor-pointer">
                 Reklama slotlarini faollashtirish (ads_enabled)
+              </label>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                id="storiesEnabled"
+                checked={Boolean(settings.storiesEnabled)}
+                onChange={(e) => setSettings({ ...settings, storiesEnabled: e.target.checked })}
+                className="w-4 h-4 text-primary rounded-sm border-border focus:ring-primary"
+              />
+              <label htmlFor="storiesEnabled" className="text-xs font-medium text-textPrimary cursor-pointer">
+                Stories yuklab olishni yoqish (stories_enabled)
               </label>
             </div>
 

@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { env } from "../config/env.js";
 import type {
   AdminUserRecord,
   AdminSessionRecord,
@@ -64,15 +65,15 @@ class InMemoryDatabase {
       last_checked_at: new Date(),
     });
 
-    // Seed default settings
+    // Seed default settings from environment
     const defaultSettings: Record<string, string> = {
-      rateLimitMaxRequests: "10",
-      rateLimitWindowSeconds: "60",
-      mediaResultTtlSeconds: "300",
-      downloadTokenTtlSeconds: "300",
-      adsEnabled: "false",
-      storiesEnabled: "false",
-      activeProvider: "mock",
+      rateLimitMaxRequests: String(env.RATE_LIMIT_MAX_REQUESTS),
+      rateLimitWindowSeconds: String(env.RATE_LIMIT_WINDOW_SECONDS),
+      mediaResultTtlSeconds: String(env.MEDIA_RESULT_TTL_SECONDS),
+      downloadTokenTtlSeconds: String(env.DOWNLOAD_TOKEN_TTL_SECONDS),
+      adsEnabled: String(env.FEATURE_ADS_ENABLED),
+      storiesEnabled: String(env.FEATURE_STORIES_ENABLED),
+      activeProvider: env.NODE_ENV === "test" || Boolean(process.env.VITEST) ? "mock" : env.MEDIA_PROVIDER,
       blockedUrls: "[]",
     };
 
@@ -124,17 +125,35 @@ class InMemoryDatabase {
   }
 
   // Cleanup expired items
-  public cleanupExpired(): { cleanedJobs: number } {
+  public cleanupExpired(): { cleanedJobs: number; cleanedArchives: number; cleanedSessions: number } {
     const now = new Date();
-    let cleaned = 0;
+    let cleanedJobs = 0;
+    let cleanedArchives = 0;
+    let cleanedSessions = 0;
+
     for (const [id, job] of this.mediaJobs.entries()) {
       if (now > job.expires_at) {
         this.mediaJobs.delete(id);
         this.mediaItems.delete(id);
-        cleaned++;
+        cleanedJobs++;
       }
     }
-    return { cleanedJobs: cleaned };
+
+    for (const [id, arc] of this.archiveJobs.entries()) {
+      if (now > arc.expires_at) {
+        this.archiveJobs.delete(id);
+        cleanedArchives++;
+      }
+    }
+
+    for (const [id, ses] of this.adminSessions.entries()) {
+      if (now > ses.expires_at) {
+        this.adminSessions.delete(id);
+        cleanedSessions++;
+      }
+    }
+
+    return { cleanedJobs, cleanedArchives, cleanedSessions };
   }
 }
 

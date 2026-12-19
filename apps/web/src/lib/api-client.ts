@@ -7,6 +7,19 @@ import type {
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api/v1";
 
+/**
+ * Resolves a backend-relative path like "/api/v1/downloads/..." against the API origin
+ * so downloads work seamlessly both behind Nginx and in split-port local development.
+ */
+export function resolveApiUrl(path: string): string {
+  if (!path) return API_BASE;
+  if (/^https?:\/\//i.test(path)) return path;
+
+  const origin = API_BASE.replace(/\/api\/v1\/?$/, "");
+  const normalizedPath = path.startsWith("/") ? path : `/${path}`;
+  return `${origin}${normalizedPath}`;
+}
+
 export class ApiError extends Error {
   constructor(public code: string, message: string) {
     super(message);
@@ -80,6 +93,14 @@ export const apiClient = {
       body: JSON.stringify({ email, password }),
       credentials: "include",
     });
+  },
+
+  // Admin logout
+  async adminLogout() {
+    await fetch(`${API_BASE}/admin/auth/logout`, {
+      method: "POST",
+      credentials: "include",
+    }).catch(() => {});
   },
 
   // Admin analytics

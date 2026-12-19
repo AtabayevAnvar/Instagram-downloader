@@ -2,6 +2,8 @@ import type { FastifyPluginAsync } from "fastify";
 import crypto from "node:crypto";
 import { ResolveMediaRequestSchema } from "@instasave/schemas";
 import { mediaService } from "./media.service.js";
+import { ProviderError } from "../providers/rapidapi-provider.js";
+import { UrlValidationError } from "../../security/url-validator.js";
 
 export const mediaRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post("/media/resolve", async (request, reply) => {
@@ -27,6 +29,29 @@ export const mediaRoutes: FastifyPluginAsync = async (fastify) => {
         requestId,
       });
     } catch (err: any) {
+      if (err instanceof UrlValidationError) {
+        const statusCode = err.code === "UNSUPPORTED_TYPE" ? 422 : 400;
+        return reply.status(statusCode).send({
+          success: false,
+          error: {
+            code: err.code,
+            message: err.message,
+          },
+          requestId,
+        });
+      }
+
+      if (err instanceof ProviderError) {
+        return reply.status(err.statusCode).send({
+          success: false,
+          error: {
+            code: err.code,
+            message: err.message,
+          },
+          requestId,
+        });
+      }
+
       const isNotFound = err.message?.includes("topilmadi") || err.message?.includes("not found");
       const isRateLimit = err.message?.includes("rate limit") || err.message?.includes("limiti");
       const statusCode = isNotFound ? 404 : isRateLimit ? 429 : 502;

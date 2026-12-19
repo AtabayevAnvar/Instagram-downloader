@@ -4,6 +4,7 @@ import { CreateDownloadTokenRequestSchema, CreateArchiveJobRequestSchema } from 
 import { downloadsService } from "./downloads.service.js";
 import { db } from "../../db/client.js";
 import { TokenSecurityError } from "../../security/token-service.js";
+import { ProviderError } from "../providers/rapidapi-provider.js";
 
 export const downloadsRoutes: FastifyPluginAsync = async (fastify) => {
   // Create short-lived download token
@@ -73,6 +74,16 @@ export const downloadsRoutes: FastifyPluginAsync = async (fastify) => {
     } catch (err: any) {
       if (err instanceof TokenSecurityError) {
         return reply.status(410).send({
+          success: false,
+          error: {
+            code: err.code,
+            message: err.message,
+          },
+        });
+      }
+
+      if (err instanceof ProviderError) {
+        return reply.status(err.statusCode).send({
           success: false,
           error: {
             code: err.code,

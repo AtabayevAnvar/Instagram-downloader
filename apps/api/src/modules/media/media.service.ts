@@ -1,42 +1,87 @@
-import crypto from "node:crypto";
 import { validateAndParseInstagramUrl } from "../../security/url-validator.js";
 import { providerRegistry } from "../providers/provider.registry.js";
+import { ProviderError } from "../providers/rapidapi-provider.js";
 import { db } from "../../db/client.js";
 import { logger } from "../../observability/logger.js";
 import type { ResolvedMedia } from "@instasave/contracts";
 
+const MAX_CAROUSEL_ITEMS = 20;
+
 export class MediaService {
+  // Coalesce concurrent resolve requests for the same URL (Spec Section 12)
+  private inflightResolves: Map<string, Promise<ResolvedMedia>> = new Map();
+
   async resolve(rawUrl: string): Promise<ResolvedMedia> {
     const parsed = validateAndParseInstagramUrl(rawUrl);
 
-    // Check if URL is blocked
-    const blockedJson = db.appSettings.get("blockedUrls")?.value || "[]";
-    const blockedList: string[] = JSON.parse(blockedJson);
-    if (blockedList.some((b) => parsed.normalizedUrl.includes(b))) {
-      throw new Error("Ushbu media kontenti so'rovga binoan bloklangan");
+    // Check Stories feature flag (Spec FR-010)
+    if (parsed.mediaType === "story") {
+      const storiesVal = db.appSettings.get("storiesEnabled")?.value;
+      const storiesEnabled = storiesVal === "true";
+      if (!storiesEnabled) {
+        throw new ProviderError(
+          "Instagram Stories yuklab olish hozircha yoqilmagan",
+          "UNSUPPORTED_TYPE",
+          422
+        );
+      }
     }
 
-    const provider = providerRegistry.getProvider();
-    logger.info({ url: parsed.normalizedUrl, provider: provider.name }, "Resolving Instagram media");
+    // Check if URL is blocked (DMCA / Copyright takedown)
+    const blockedJson = db.appSettings.get("blockedUrls")?.value || "[]";
+    let blockedList: string[] = [];
+    try {
+      blockedList = JSON.parse(blockedJson);
+    } catch {
+      blockedList = [];
+    }
+    if (blockedList.some((b) => b && parsed.normalizedUrl.includes(b))) {
+      throw new ProviderError("Ushbu media kontenti so'rovga binoan bloklangan", "CONTENT_BLOCKED", 404);
+    }
 
-    const resolved = await provider.resolveMedia(new URL(parsed.normalizedUrl));
+    const existingPromise = this.inflightResolves.get(parsed.normalizedUrl);
+    if (existingPromise) {
+      logger.info({ url: parsed.normalizedUrl }, "Joining in-flight media resolve request");
+      return existingPromise;
+    }
+
+    const resolveTask = this.performResolve(rawUrl, parsed.normalizedUrl).finally(() => {
+      this.inflightResolves.delete(parsed.normalizedUrl);
+    });
+
+    this.inflightResolves.set(parsed.normalizedUrl, resolveTask);
+    return resolveTask;
+  }
+
+  private async performResolve(rawUrl: string, normalizedUrl: string): Promise<ResolvedMedia> {
+    const provider = providerRegistry.getProvider();
+    logger.info({ url: normalizedUrl, provider: provider.name }, "Resolving Instagram media");
+
+    const resolved = await provider.resolveMedia(new URL(normalizedUrl));
+
+    // Enforce carousel item limit (Spec Section 12: max 20 items)
+    const boundedItems = resolved.items.slice(0, MAX_CAROUSEL_ITEMS);
+    const boundedResolved: ResolvedMedia = {
+      ...resolved,
+      items: boundedItems,
+    };
 
     // Save job into database
     db.saveMediaJob(
       {
-        id: resolved.id,
+        id: boundedResolved.id,
         original_url: rawUrl,
-        normalized_url: parsed.normalizedUrl,
-        provider: resolved.provider,
+        normalized_url: normalizedUrl,
+        provider: boundedResolved.provider,
         status: "resolved",
-        media_type: resolved.sourceType,
-        access_token: resolved.accessToken,
+        media_type: boundedResolved.sourceType,
+        access_token: boundedResolved.accessToken,
         created_at: new Date(),
-        expires_at: new Date(resolved.expiresAt),
+        expires_at: new Date(boundedResolved.expiresAt),
       },
-      resolved.items.map((it) => ({
+      boundedItems.map((it) => ({
         id: it.id,
-        media_job_id: resolved.id,
+        media_job_id: boundedResolved.id,
         type: it.type,
         mime_type: it.mimeType,
         size_bytes: it.sizeBytes,
@@ -47,7 +92,7 @@ export class MediaService {
       }))
     );
 
-    return resolved;
+    return boundedResolved;
   }
 
   getJob(mediaId: string) {

@@ -19,6 +19,7 @@ const EnvSchema = z.object({
   MEDIA_PROVIDER: z.enum(["mock", "rapidapi", "cobalt"]).default("mock"),
   MEDIA_PROVIDER_API_KEY: z.string().default(""),
   MEDIA_PROVIDER_API_HOST: z.string().default(""),
+  MEDIA_PROVIDER_API_PATH: z.string().default(""),
 
   MEDIA_RESULT_TTL_SECONDS: z.coerce.number().default(300),
   DOWNLOAD_TOKEN_TTL_SECONDS: z.coerce.number().default(300),

@@ -24,12 +24,14 @@ export const ResolveMediaSection: React.FC<{ locale: string; defaultPlaceholder?
       const data = await apiClient.resolveMedia(url);
       setResolvedMedia(data);
     } catch (err: any) {
-      if (err.code === "NOT_FOUND") {
+      if (err.code === "NOT_FOUND" || err.code === "CONTENT_BLOCKED") {
         setError(dict.states.notFound);
       } else if (err.code === "RATE_LIMIT" || err.code === "RATE_LIMIT_EXCEEDED") {
         setError(dict.states.rateLimit);
       } else if (err.code === "UNSUPPORTED_TYPE") {
         setError(dict.states.unsupported);
+      } else if (err.code === "TIMEOUT") {
+        setError(dict.states.timeout);
       } else {
         setError(err.message || dict.states.downloadError);
       }

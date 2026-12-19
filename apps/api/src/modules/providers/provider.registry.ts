@@ -22,7 +22,20 @@ export class ProviderRegistry {
   }
 
   public getProvider(name?: string): MediaProvider {
-    const targetName = name || env.MEDIA_PROVIDER;
+    let targetName = name;
+    if (!targetName) {
+      const settingVal = db.appSettings.get("activeProvider")?.value;
+      if (settingVal) {
+        try {
+          const parsed = JSON.parse(settingVal);
+          targetName = typeof parsed === "string" ? parsed : settingVal;
+        } catch {
+          targetName = settingVal;
+        }
+      }
+    }
+    targetName = targetName || env.MEDIA_PROVIDER;
+
     const provider = this.providers.get(targetName);
     if (!provider) {
       logger.warn({ requested: targetName }, "Provider not found, defaulting to mock");

@@ -27,10 +27,11 @@ export class DownloadsService {
 
   async getDownloadStream(token: string, signal: AbortSignal) {
     const payload = tokenService.verifyDownloadToken(token);
+    const job = db.getMediaJob(payload.mediaId);
     const itemRecord = db.findMediaItem(payload.mediaId, payload.itemId);
 
-    if (!itemRecord) {
-      throw new Error("Yuklab olinayotgan fayl topilmadi");
+    if (!job || !itemRecord) {
+      throw new Error("Yuklab olinayotgan fayl topilmadi yoki muddati tugagan");
     }
 
     const mediaItem: MediaItem = {
@@ -44,7 +45,7 @@ export class DownloadsService {
       thumbnailUrl: itemRecord.thumbnail_url,
     };
 
-    const provider = providerRegistry.getProvider();
+    const provider = providerRegistry.getProvider(job.provider);
     const streamResult = await provider.getDownloadStream(mediaItem, signal);
 
     const contentDisposition = buildContentDisposition(itemRecord.filename);
@@ -85,14 +86,16 @@ export class DownloadsService {
 
   async createZipArchiveStream(archiveJobId: string, signal: AbortSignal) {
     const archiveRecord = db.archiveJobs.get(archiveJobId);
-    if (!archiveRecord) {
+    if (!archiveRecord || new Date() > archiveRecord.expires_at) {
+      db.archiveJobs.delete(archiveJobId);
       throw new Error("Arxiv topilmadi yoki muddati tugagan");
     }
 
+    const job = db.getMediaJob(archiveRecord.media_job_id);
     const items = db.getMediaItems(archiveRecord.media_job_id);
     const archive = archiver("zip", { zlib: { level: 6 } });
 
-    const provider = providerRegistry.getProvider();
+    const provider = providerRegistry.getProvider(job?.provider);
 
     // Add each item safely
     let index = 1;
