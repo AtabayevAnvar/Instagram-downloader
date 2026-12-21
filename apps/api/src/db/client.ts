@@ -33,14 +33,13 @@ class InMemoryDatabase {
   }
 
   private seedDefaultData() {
-    // Seed default admin (email: admin@instasave.app, password: AdminPassword123!)
-    // Argon2id or sha256 hash for seed
+    // Seed default admin from environment (fallback for local dev only)
     const defaultAdminId = "usr_admin_default";
-    const passwordHash = crypto.createHash("sha256").update("AdminPassword123!").digest("hex");
+    const passwordHash = crypto.createHash("sha256").update(env.ADMIN_PASSWORD).digest("hex");
 
     this.adminUsers.set(defaultAdminId, {
       id: defaultAdminId,
-      email: "admin@instasave.app",
+      email: env.ADMIN_EMAIL,
       password_hash: passwordHash,
       role: "superadmin",
       created_at: new Date(),

@@ -29,11 +29,12 @@ export const adminRoutes: FastifyPluginAsync = async (fastify) => {
 
     const sessionCookieValue = createAdminSession(verified.userId);
 
+    const isProd = process.env.NODE_ENV === "production";
     reply.setCookie("admin_session", sessionCookieValue, {
       path: "/",
       httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
+      secure: isProd,
+      sameSite: isProd ? "none" : "lax",
       maxAge: 24 * 60 * 60,
     });
 
@@ -50,7 +51,13 @@ export const adminRoutes: FastifyPluginAsync = async (fastify) => {
 
   // Admin logout
   fastify.post("/admin/auth/logout", async (request, reply) => {
-    reply.clearCookie("admin_session", { path: "/" });
+    const isProd = process.env.NODE_ENV === "production";
+    reply.clearCookie("admin_session", {
+      path: "/",
+      httpOnly: true,
+      secure: isProd,
+      sameSite: isProd ? "none" : "lax",
+    });
     return reply.send({ success: true, message: "Chiqildi" });
   });
 

@@ -30,7 +30,8 @@ export const mediaRoutes: FastifyPluginAsync = async (fastify) => {
       });
     } catch (err: any) {
       if (err instanceof UrlValidationError) {
-        const statusCode = err.code === "UNSUPPORTED_TYPE" ? 422 : 400;
+        const statusCode =
+          err.code === "UNSUPPORTED_TYPE" ? 422 : err.code === "NOT_FOUND" ? 404 : 400;
         return reply.status(statusCode).send({
           success: false,
           error: {

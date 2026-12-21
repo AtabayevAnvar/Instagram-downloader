@@ -23,9 +23,16 @@ export async function buildApp() {
     disableRequestLogging: true,
   });
 
-  // CORS
+  // CORS (supports comma-separated origins in WEB_BASE_URL for Vercel prod/preview)
+  const allowedOrigins = env.WEB_BASE_URL.split(",")
+    .map((o) => o.trim().replace(/\/+$/, ""))
+    .filter(Boolean);
+  if (env.NODE_ENV !== "production" && !allowedOrigins.includes("http://localhost:3000")) {
+    allowedOrigins.push("http://localhost:3000");
+  }
+
   await app.register(cors, {
-    origin: [env.WEB_BASE_URL, "http://localhost:3000"],
+    origin: allowedOrigins,
     credentials: true,
     methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
   });

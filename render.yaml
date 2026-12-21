@@ -1,0 +1,39 @@
+services:
+  - type: web
+    name: instasave-api
+    runtime: docker
+    dockerfilePath: ./infrastructure/docker/Dockerfile.api
+    dockerContext: .
+    plan: free
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 4000
+      - key: HOST
+        value: 0.0.0.0
+      - key: WEB_BASE_URL
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: ADMIN_SESSION_SECRET
+        generateValue: true
+      - key: DOWNLOAD_TOKEN_SECRET
+        generateValue: true
+      - key: MEDIA_PROVIDER
+        value: rapidapi
+      - key: MEDIA_PROVIDER_API_KEY
+        sync: false
+      - key: MEDIA_PROVIDER_API_HOST
+        value: instagram-downloader-download-instagram-videos-stories1.p.rapidapi.com
+      - key: MEDIA_PROVIDER_API_PATH
+        value: /fetch
+      - key: RESOLVE_TIMEOUT_MS
+        value: 25000
+      - key: RATE_LIMIT_MAX_REQUESTS
+        value: 20
+      - key: RATE_LIMIT_WINDOW_SECONDS
+        value: 60

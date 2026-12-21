@@ -31,8 +31,8 @@ export const InstagramUrlSchema = z
   .refine((val) => {
     try {
       const parsed = new URL(val);
-      // Ensure path matches typical IG post/reel/tv/p/stories patterns
-      return /^\/(p|reel|reels|tv|stories)\/([^/?#]+)/i.test(parsed.pathname);
+      // Ensure path matches typical IG post/reel/tv/p/stories/share patterns
+      return /^\/(p|reel|reels|tv|stories|share)\/([^/?#]+)/i.test(parsed.pathname);
     } catch {
       return false;
     }

@@ -1,4 +1,5 @@
 import { ALLOWED_INSTAGRAM_HOSTS } from "@instasave/schemas";
+import { verifyHostSafe } from "./ssrf-protection.js";
 
 export interface ParsedInstagramUrl {
   originalUrl: string;
@@ -75,6 +76,21 @@ export function validateAndParseInstagramUrl(rawUrl: string): ParsedInstagramUrl
   } else if (firstSegment === "stories") {
     mediaType = "story";
     shortcode = pathParts[2] || pathParts[1] || "";
+  } else if (firstSegment === "share") {
+    const subSegment = (pathParts[1] || "").toLowerCase();
+    if (subSegment === "reel" || subSegment === "reels" || subSegment === "tv") {
+      mediaType = "reel";
+      shortcode = pathParts[2] || "";
+    } else if (subSegment === "p") {
+      mediaType = "post";
+      shortcode = pathParts[2] || "";
+    } else if (subSegment === "stories") {
+      mediaType = "story";
+      shortcode = pathParts[3] || pathParts[2] || "";
+    } else {
+      mediaType = "post";
+      shortcode = pathParts[1] || "";
+    }
   } else {
     throw new UrlValidationError("Ushbu havola turi qo'llab-quvvatlanmaydi", "UNSUPPORTED_TYPE");
   }
@@ -83,7 +99,17 @@ export function validateAndParseInstagramUrl(rawUrl: string): ParsedInstagramUrl
     throw new UrlValidationError("Instagram media identifikatori (shortcode) yaroqsiz", "INVALID_SHORTCODE");
   }
 
-  const normalizedUrl = `https://www.instagram.com/${firstSegment === "stories" ? "stories" : firstSegment === "p" ? "p" : "reel"}/${shortcode}/`;
+  let normalizedUrl: string;
+  if (firstSegment === "share") {
+    const subSegment = (pathParts[1] || "").toLowerCase();
+    if (["reel", "reels", "p", "tv", "stories"].includes(subSegment) && pathParts[2]) {
+      normalizedUrl = `https://www.instagram.com/share/${subSegment === "reels" ? "reel" : subSegment}/${shortcode}/`;
+    } else {
+      normalizedUrl = `https://www.instagram.com/share/${shortcode}/`;
+    }
+  } else {
+    normalizedUrl = `https://www.instagram.com/${firstSegment === "stories" ? "stories" : firstSegment === "p" ? "p" : "reel"}/${shortcode}/`;
+  }
 
   return {
     originalUrl: trimmed,
@@ -92,4 +118,79 @@ export function validateAndParseInstagramUrl(rawUrl: string): ParsedInstagramUrl
     mediaType,
     shortcode,
   };
+}
+
+/**
+ * Safely resolves Instagram /share/ redirect links to their canonical /p/, /reel/, /tv/, or /stories/ URL.
+ * Only follows HTTPS redirects that stay on allowed Instagram hosts and pass SSRF IP checks.
+ */
+export async function resolveShareRedirectUrl(parsed: ParsedInstagramUrl): Promise<ParsedInstagramUrl> {
+  if (!parsed.normalizedUrl.includes("/share/")) {
+    return parsed;
+  }
+
+  let currentUrl = parsed.normalizedUrl;
+  const maxHops = 3;
+
+  for (let hop = 0; hop < maxHops; hop++) {
+    const currentParsed = new URL(currentUrl);
+    if (currentParsed.protocol !== "https:") {
+      throw new UrlValidationError("Faqat xavfsiz HTTPS protokoli qabul qilinadi", "INVALID_PROTOCOL");
+    }
+    const host = currentParsed.hostname.toLowerCase();
+    const isAllowed = ALLOWED_INSTAGRAM_HOSTS.some(
+      (allowed) => host === allowed || host.endsWith("." + allowed)
+    );
+    if (!isAllowed) {
+      throw new UrlValidationError("Share havolasi ruxsat etilmagan domenga yo'naltirildi", "DISALLOWED_HOST");
+    }
+
+    await verifyHostSafe(host);
+
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 8000);
+    let response: Response;
+    try {
+      response = await fetch(currentUrl, {
+        method: "HEAD",
+        redirect: "manual",
+        signal: controller.signal,
+      });
+      if (response.status === 405) {
+        response = await fetch(currentUrl, {
+          method: "GET",
+          redirect: "manual",
+          signal: controller.signal,
+        });
+        await response.body?.cancel().catch(() => {});
+      }
+    } catch {
+      throw new UrlValidationError("Instagram share havolasini ochib bo'lmadi", "UNSUPPORTED_TYPE");
+    } finally {
+      clearTimeout(timeoutId);
+    }
+
+    if (response.status === 404) {
+      throw new UrlValidationError("Media mavjud emas, o'chirilgan yoki profil yopiq (private)", "NOT_FOUND");
+    }
+
+    const location = response.headers.get("location");
+    if (response.status >= 300 && response.status < 400 && location) {
+      const nextUrl = new URL(location, currentUrl).toString();
+      const nextParsedObj = new URL(nextUrl);
+      if (nextParsedObj.pathname.toLowerCase().startsWith("/share/")) {
+        currentUrl = nextUrl;
+        continue;
+      }
+      const canonical = validateAndParseInstagramUrl(nextUrl);
+      return {
+        ...canonical,
+        originalUrl: parsed.originalUrl,
+      };
+    }
+
+    break;
+  }
+
+  throw new UrlValidationError("Instagram share havolasidan media manzili topilmadi", "UNSUPPORTED_TYPE");
 }

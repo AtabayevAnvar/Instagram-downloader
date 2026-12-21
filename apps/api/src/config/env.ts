@@ -13,6 +13,8 @@ const EnvSchema = z.object({
   DATABASE_URL: z.string().optional(),
   REDIS_URL: z.string().optional(),
 
+  ADMIN_EMAIL: z.string().default("admin@instasave.app"),
+  ADMIN_PASSWORD: z.string().default("AdminPassword123!"),
   ADMIN_SESSION_SECRET: z.string().default("instasave_dev_session_secret_32chars_long_key!"),
   DOWNLOAD_TOKEN_SECRET: z.string().default("instasave_dev_download_token_secret_hmac_key!"),
 

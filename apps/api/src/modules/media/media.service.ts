@@ -1,4 +1,4 @@
-import { validateAndParseInstagramUrl } from "../../security/url-validator.js";
+import { validateAndParseInstagramUrl, resolveShareRedirectUrl } from "../../security/url-validator.js";
 import { providerRegistry } from "../providers/provider.registry.js";
 import { ProviderError } from "../providers/rapidapi-provider.js";
 import { db } from "../../db/client.js";
@@ -12,7 +12,12 @@ export class MediaService {
   private inflightResolves: Map<string, Promise<ResolvedMedia>> = new Map();
 
   async resolve(rawUrl: string): Promise<ResolvedMedia> {
-    const parsed = validateAndParseInstagramUrl(rawUrl);
+    let parsed = validateAndParseInstagramUrl(rawUrl);
+
+    // Resolve Instagram /share/... links to canonical /p/, /reel/, /tv/, or /stories/ URLs
+    if (parsed.normalizedUrl.includes("/share/")) {
+      parsed = await resolveShareRedirectUrl(parsed);
+    }
 
     // Check Stories feature flag (Spec FR-010)
     if (parsed.mediaType === "story") {
