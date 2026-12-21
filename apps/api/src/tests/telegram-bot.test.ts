@@ -188,4 +188,16 @@ describe("Telegram Bot", () => {
       undefined
     );
   });
+
+  it("handles /app command cleanly", async () => {
+    const client = createMockClient();
+    const bot = new TelegramBotService(client);
+
+    await bot.handleUpdate({
+      update_id: 5,
+      message: { message_id: 14, chat: { id: 123, type: "private" }, text: "/app" },
+    });
+
+    expect(client.sendMessage).toHaveBeenCalledOnce();
+  });
 });

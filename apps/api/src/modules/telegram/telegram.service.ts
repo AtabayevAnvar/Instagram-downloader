@@ -50,27 +50,45 @@ function getPublicApiUrl(): string | null {
   return url.startsWith("https://") ? url : null;
 }
 
-function buildWebButton(): ReplyMarkup | undefined {
+function buildWebButton(isPrivateChat = true): ReplyMarkup | undefined {
   const webUrl = getPublicWebUrl();
   if (!webUrl) return undefined;
+  const appUrl = `${webUrl}/uz`;
+  if (isPrivateChat) {
+    return {
+      inline_keyboard: [[{ text: "📱 Mini App'ni ochish", web_app: { url: appUrl } }]],
+    };
+  }
   return {
-    inline_keyboard: [[{ text: "🌐 InstaSave sayti", url: webUrl }]],
+    inline_keyboard: [[{ text: "🌐 InstaSave sayti", url: appUrl }]],
   };
 }
 
-function buildDownloadButton(mediaId: string, itemId: string, accessToken: string): ReplyMarkup | undefined {
+function buildDownloadButton(
+  mediaId: string,
+  itemId: string,
+  accessToken: string,
+  isPrivateChat = true
+): ReplyMarkup | undefined {
   const apiBase = getPublicApiUrl();
-  if (!apiBase) return buildWebButton();
+  if (!apiBase) return buildWebButton(isPrivateChat);
   try {
     const token = downloadsService.createDownloadToken(mediaId, itemId, accessToken);
-    const buttons = [[{ text: "⬇️ Yuklab olish", url: `${apiBase}/api/v1/downloads/${token}` }]];
+    const buttons: ReplyMarkup["inline_keyboard"] = [
+      [{ text: "⬇️ Yuklab olish", url: `${apiBase}/api/v1/downloads/${token}` }],
+    ];
     const webUrl = getPublicWebUrl();
     if (webUrl) {
-      buttons.push([{ text: "🌐 InstaSave sayti", url: webUrl }]);
+      const appUrl = `${webUrl}/uz`;
+      buttons.push([
+        isPrivateChat
+          ? { text: "📱 Mini App'ni ochish", web_app: { url: appUrl } }
+          : { text: "🌐 InstaSave sayti", url: appUrl },
+      ]);
     }
     return { inline_keyboard: buttons };
   } catch {
-    return buildWebButton();
+    return buildWebButton(isPrivateChat);
   }
 }
 
@@ -140,6 +158,7 @@ export class TelegramBotService {
     if (!message?.chat?.id) return;
 
     const chatId = message.chat.id;
+    const isPrivateChat = message.chat.type === "private";
     const text = (message.text || message.caption || "").trim();
 
     if (!text) return;
@@ -155,13 +174,27 @@ export class TelegramBotService {
           "• https://www.instagram.com/reel/...",
           "• https://www.instagram.com/p/...",
           "• https://www.instagram.com/share/...",
+          "",
+          "Yoki pastdagi tugma orqali Mini App'ni oching 👇",
         ].join("\n"),
-        { replyMarkup: buildWebButton() }
+        { replyMarkup: buildWebButton(isPrivateChat) }
       );
       return;
     }
 
-    if (text === "/help") {
+    if (text === "/app" || text.startsWith("/app@")) {
+      const markup = buildWebButton(isPrivateChat);
+      await this.client.sendMessage(
+        chatId,
+        markup
+          ? "InstaSave Mini App'ni ochish uchun tugmani bosing 👇"
+          : "Mini App manzili (WEB_BASE_URL) hali HTTPS sifatida sozlanmagan.",
+        { replyMarkup: markup }
+      );
+      return;
+    }
+
+    if (text === "/help" || text.startsWith("/help@")) {
       await this.client.sendMessage(
         chatId,
         [
@@ -171,9 +204,10 @@ export class TelegramBotService {
           "• Karusel (bir nechta rasm/video)",
           "• Share havolalari (/share/...)",
           "",
+          "Buyruqlar: /start, /app, /help",
           "Eslatma: Yopiq (private) akkauntlar va o'chirilgan postlarni yuklab bo'lmaydi.",
         ].join("\n"),
-        { replyMarkup: buildWebButton() }
+        { replyMarkup: buildWebButton(isPrivateChat) }
       );
       return;
     }
@@ -197,7 +231,7 @@ export class TelegramBotService {
 
     try {
       const resolved = await this.deps.resolveMedia(instagramUrl);
-      await this.sendResolvedMedia(chatId, resolved);
+      await this.sendResolvedMedia(chatId, resolved, isPrivateChat);
     } catch (err: any) {
       const userMessage = this.formatErrorMessage(err);
       await this.client.sendMessage(chatId, userMessage, {
@@ -210,7 +244,11 @@ export class TelegramBotService {
     }
   }
 
-  private async sendResolvedMedia(chatId: number, resolved: ResolvedMedia): Promise<void> {
+  private async sendResolvedMedia(
+    chatId: number,
+    resolved: ResolvedMedia,
+    isPrivateChat = true
+  ): Promise<void> {
     if (!this.client) return;
     const items = resolved.items;
     if (items.length === 0) {
@@ -221,7 +259,7 @@ export class TelegramBotService {
     const caption = truncateCaption(resolved.caption);
 
     if (items.length === 1) {
-      await this.sendSingleItem(chatId, resolved, items[0], caption);
+      await this.sendSingleItem(chatId, resolved, items[0], caption, isPrivateChat);
       return;
     }
 
@@ -257,7 +295,13 @@ export class TelegramBotService {
 
     if (!sentViaGroup) {
       for (let i = 0; i < items.length; i++) {
-        await this.sendSingleItem(chatId, resolved, items[i], i === 0 ? caption : undefined);
+        await this.sendSingleItem(
+          chatId,
+          resolved,
+          items[i],
+          i === 0 ? caption : undefined,
+          isPrivateChat
+        );
       }
     }
   }
@@ -266,10 +310,11 @@ export class TelegramBotService {
     chatId: number,
     resolved: ResolvedMedia,
     item: MediaItem,
-    caption?: string
+    caption?: string,
+    isPrivateChat = true
   ): Promise<void> {
     if (!this.client) return;
-    const replyMarkup = buildWebButton();
+    const replyMarkup = buildWebButton(isPrivateChat);
 
     if (item.originalUrl) {
       try {
@@ -320,7 +365,7 @@ export class TelegramBotService {
     await this.client.sendMessage(
       chatId,
       "Faylni Telegram orqali yuborib bo'lmadi (hajmi katta yoki manba cheklangan). Quyidagi tugma orqali yuklab oling:",
-      { replyMarkup: buildDownloadButton(resolved.id, item.id, resolved.accessToken) }
+      { replyMarkup: buildDownloadButton(resolved.id, item.id, resolved.accessToken, isPrivateChat) }
     );
   }
 
@@ -369,8 +414,30 @@ export class TelegramBotService {
     }
 
     logger.info("🤖 Telegram bot polling started");
+    await this.configureBotUi();
 
     void this.runPollingLoop();
+  }
+
+  private async configureBotUi(): Promise<void> {
+    if (!this.client) return;
+    await this.client
+      .setMyCommands([
+        { command: "start", description: "Botni boshlash" },
+        { command: "app", description: "InstaSave Mini App'ni ochish" },
+        { command: "help", description: "Yordam va qo'llanma" },
+      ])
+      .catch((err) => {
+        logger.warn({ err: err?.message }, "Failed to register Telegram bot commands");
+      });
+
+    const webUrl = getPublicWebUrl();
+    if (webUrl) {
+      await this.client.setChatMenuButton(`${webUrl}/uz`, "InstaSave").catch((err) => {
+        logger.warn({ err: err?.message }, "Failed to set Telegram Mini App menu button");
+      });
+      logger.info({ webAppUrl: `${webUrl}/uz` }, "📱 Telegram Mini App menu button configured");
+    }
   }
 
   private async runPollingLoop(): Promise<void> {
@@ -418,6 +485,7 @@ export class TelegramBotService {
     }
     const webhookUrl = `${apiBase}/api/v1/telegram/webhook`;
     await this.client.setWebhook(webhookUrl, env.TELEGRAM_WEBHOOK_SECRET || undefined);
+    await this.configureBotUi();
     logger.info({ webhookUrl }, "🤖 Telegram bot webhook registered");
   }
 

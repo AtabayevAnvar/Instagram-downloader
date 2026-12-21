@@ -28,6 +28,7 @@ export interface TelegramUpdate {
 export interface InlineKeyboardButton {
   text: string;
   url?: string;
+  web_app?: { url: string };
 }
 
 export interface ReplyMarkup {
@@ -152,6 +153,20 @@ export class TelegramBotClient {
       url,
       ...(secretToken ? { secret_token: secretToken } : {}),
       allowed_updates: ["message"],
+    });
+  }
+
+  async setMyCommands(commands: { command: string; description: string }[]): Promise<boolean> {
+    return this.call<boolean>("setMyCommands", { commands });
+  }
+
+  async setChatMenuButton(webAppUrl: string, text = "InstaSave"): Promise<boolean> {
+    return this.call<boolean>("setChatMenuButton", {
+      menu_button: {
+        type: "web_app",
+        text,
+        web_app: { url: webAppUrl },
+      },
     });
   }
 
