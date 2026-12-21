@@ -2,6 +2,7 @@ import { buildApp } from "./app.js";
 import { env } from "./config/env.js";
 import { logger } from "./observability/logger.js";
 import { startCleanupWorker } from "./workers/cleanup.worker.js";
+import { telegramBotService } from "./modules/telegram/telegram.service.js";
 
 async function start() {
   try {
@@ -16,8 +17,19 @@ async function start() {
     logger.info(`🚀 InstaSave API Server running at ${address}`);
     logger.info(`📚 Swagger OpenAPI documentation at ${address}/docs`);
 
+    if (telegramBotService.isEnabled()) {
+      if (env.TELEGRAM_BOT_MODE === "polling") {
+        await telegramBotService.startPolling();
+      } else if (env.TELEGRAM_BOT_MODE === "webhook") {
+        await telegramBotService.setupWebhook().catch((err) => {
+          logger.error({ err: err?.message }, "Failed to setup Telegram webhook");
+        });
+      }
+    }
+
     const shutdown = async (signal: string) => {
       logger.info(`Received ${signal}, shutting down gracefully...`);
+      telegramBotService.stop();
       clearInterval(cleanupTimer);
       await app.close();
       process.exit(0);

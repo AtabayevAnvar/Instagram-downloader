@@ -35,6 +35,10 @@ const EnvSchema = z.object({
   LOG_LEVEL: z.string().default("info"),
   FEATURE_ADS_ENABLED: z.coerce.boolean().default(false),
   FEATURE_STORIES_ENABLED: z.coerce.boolean().default(false),
+
+  TELEGRAM_BOT_TOKEN: z.string().default(""),
+  TELEGRAM_BOT_MODE: z.enum(["polling", "webhook", "off"]).default("polling"),
+  TELEGRAM_WEBHOOK_SECRET: z.string().default(""),
 });
 
 export const env = EnvSchema.parse(process.env);

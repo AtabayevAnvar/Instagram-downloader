@@ -14,6 +14,7 @@ import { mediaRoutes } from "./modules/media/media.routes.js";
 import { downloadsRoutes } from "./modules/downloads/downloads.routes.js";
 import { reportsRoutes } from "./modules/reports/reports.routes.js";
 import { adminRoutes } from "./modules/admin/admin.routes.js";
+import { telegramRoutes } from "./modules/telegram/telegram.routes.js";
 
 export async function buildApp() {
   const app = Fastify({
@@ -87,6 +88,7 @@ export async function buildApp() {
       await api.register(downloadsRoutes);
       await api.register(reportsRoutes);
       await api.register(adminRoutes);
+      await api.register(telegramRoutes);
     },
     { prefix: "/api/v1" }
   );
